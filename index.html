@@ -82,11 +82,11 @@
     .hud-arrow { width: 34px; height: 34px; filter: drop-shadow(0 0 4px rgba(0,0,0,.9)); }
     body.walking .plan, body.walking .title { display: none; }
 
-    /* Tour: a guided tour of about 28 s with captions (index.html?demo). Also used to record the demo video. */
+    /* Tour: a guided tour of about 28 s with captions (index.html?demo). The demo video is a recording of it. */
     .tour-link { display: block; margin: -6px 0 12px; font-size: 11px; color: var(--muted); text-align: center; }
     #tourCard { position: absolute; inset: 0; z-index: 1100; display: grid; place-content: center; text-align: center;
                 padding: 24px; background: rgba(14,11,10,.84); }
-    #tourCard[hidden], #tourCap[hidden], #recBar[hidden] { display: none; }
+    #tourCard[hidden], #tourCap[hidden] { display: none; }
     #tourCard .k { color: var(--accent); letter-spacing: 2px; font-weight: 600; font-size: clamp(10px, 1.25vw, 17px); }
     #tourCard h2 { margin: 16px 0 12px; font-size: clamp(34px, 7vw, 92px); line-height: 1; }
     #tourCard p { margin: 6px 0; font-size: clamp(15px, 2.2vw, 30px); }
@@ -99,11 +99,6 @@
     body.walking #tourCap { bottom: 190px; }
     body.tour .title, body.tour .leaflet-control-layers, body.tour .leaflet-control-zoom,
     body.tour .hud-ctl { display: none; }
-    #recBar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1200;
-              display: flex; gap: 12px; align-items: center; padding: 8px 12px; font-size: 13px;
-              background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; }
-    #recBar button { cursor: pointer; font: inherit; font-weight: 600; color: #1a1412; background: var(--accent);
-                     border: 0; border-radius: 6px; padding: 6px 12px; }
     @media (max-width: 1200px) { body.walking .legend, body.walking .leaflet-control-scale { display: none; } }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); }
     .leaflet-popup-content { font-size: 13px; line-height: 1.45; }
@@ -133,7 +128,7 @@
     :root { --glass: rgba(9,10,12,.62); --line: rgba(255,255,255,.14); --muted: #a7a9ad; --text: #f2f3f4;
             --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace; }
     html, body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; }
-    .title, .legend, .plan, .hud-top, .hud-bar, #recBar,
+    .title, .legend, .plan, .hud-top, .hud-bar,
     .leaflet-popup-content-wrapper, .leaflet-control-layers, .leaflet-bar a {
       background: var(--glass); color: var(--text); border: 1px solid var(--line); border-radius: 3px;
       box-shadow: none; -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
@@ -186,10 +181,10 @@
     .hud-cells > div { padding: 0 12px; border-left: 1px solid var(--line); }
     .hud-cells > div:first-child { padding-left: 0; border-left: 0; }
     .hud-cells dd { font-size: 18px; }
-    .hud-ctl button, #recBar button { background: transparent; color: var(--text); border: 1px solid var(--line);
+    .hud-ctl button { background: transparent; color: var(--text); border: 1px solid var(--line);
       border-radius: 2px; font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 1.2px;
       text-transform: uppercase; }
-    .hud-ctl button:hover, #recBar button:hover { border-color: var(--accent); color: var(--accent); }
+    .hud-ctl button:hover { border-color: var(--accent); color: var(--accent); }
 
     /* Card of the point the walker is passing. The walker is always at the centre of the screen, so the
        card sits just to its right and travels with it. A line joins the card to its point on the map. */
@@ -327,11 +322,6 @@
   <button type="button" id="farChip" class="far-chip" hidden></button>
   <div id="tourCard" hidden></div>
   <div id="tourCap" hidden></div>
-  <div id="recBar" hidden>
-    <button type="button" id="recBtn">● Record the tour</button>
-    <label><input type="checkbox" id="recMic"> with my microphone</label>
-    <span id="recMsg"></span>
-  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script>
@@ -833,11 +823,6 @@
         const pen = i => 1 + (deg(i) / a.careful_deg) ** 2;
         const dxRow = r => G.cell_m * Math.cos((G.north - (r + 0.5) * G.dlat) * RAD);
         const cellOf = (lat, lon) => [Math.floor((G.north - lat) / G.dlat), Math.floor((lon - G.west) / G.dlon)];
-        const sample = (r, c) => {   // bilinear, like Terrain.sample
-          const r0 = Math.min(R - 2, Math.max(0, Math.floor(r))), c0 = Math.min(C - 2, Math.max(0, Math.floor(c)));
-          const fr = r - r0, fc = c - c0, v = (dr, dc) => deg((r0 + dr) * C + c0 + dc);
-          return v(0, 0) * (1 - fr) * (1 - fc) + v(0, 1) * (1 - fr) * fc + v(1, 0) * fr * (1 - fc) + v(1, 1) * fr * fc;
-        };
         // Dijkstra from the base to every cell, once. A small binary heap keeps it fast.
         const cost = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
         const hc = [], hx = [];
@@ -984,47 +969,9 @@
         TOUR.forEach(([t, fn]) => setTimeout(fn, t * 1000));
       };
 
-      // Recording (index.html?demo&rec): the browser records this tab while the tour plays and saves
-      // a video file of 29 seconds. Nothing is uploaded; the file stays on the computer.
-      const record = async () => {
-        try {
-          const mic = $("recMic").checked ? await navigator.mediaDevices.getUserMedia({ audio: true }) : null;
-          const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false, preferCurrentTab: true });
-          // The tones go from the page's audio graph straight into the recording, mixed with the
-          // microphone if it is on. This does not depend on the browser's "share tab audio" option.
-          setSound(true);
-          const ctx = audio(), mix = ctx ? ctx.createMediaStreamDestination() : null;
-          if (mix) { sound.out.connect(mix); if (mic) ctx.createMediaStreamSource(mic).connect(mix); }
-          const tracks = [...screen.getVideoTracks(), ...(mix ? mix.stream.getAudioTracks() : mic ? mic.getAudioTracks() : [])];
-          const type = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"]
-            .find(t => MediaRecorder.isTypeSupported(t));
-          const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: type, videoBitsPerSecond: 6e6 });
-          const chunks = [];
-          rec.ondataavailable = e => chunks.push(e.data);
-          rec.onstop = () => {
-            tracks.forEach(t => t.stop());
-            if (mic) mic.getTracks().forEach(t => t.stop());
-            if (mix) sound.out.disconnect(mix);
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(new Blob(chunks, { type }));
-            link.download = "marswalk-planner-demo." + (type.startsWith("video/mp4") ? "mp4" : "webm");
-            link.click();
-            $("recBar").hidden = false;
-            $("recMsg").textContent = "Saved to your downloads folder.";
-          };
-          $("recBar").hidden = true;
-          // Wait for the browser's "sharing this tab" bar to settle, then record exactly 29 s.
-          setTimeout(() => { rec.start(); runTour(); setTimeout(() => rec.stop(), 29000); }, 1500);
-        } catch (err) {
-          $("recMsg").textContent = "Recording did not start: " + err.message;
-        }
-      };
-      if (query.has("demo")) {
-        if (query.has("rec")) { $("recBar").hidden = false; $("recBtn").onclick = record; }
-        else {   // browsers only allow sound after a click, so the tour starts from a button
-          card(TITLE_CARD + '<button type="button" class="walk-btn tour-go" id="tourGo">▶ Play the tour</button>');
-          $("tourGo").onclick = runTour;
-        }
+      if (query.has("demo")) {   // browsers only allow sound after a click, so the tour starts from a button
+        card(TITLE_CARD + '<button type="button" class="walk-btn tour-go" id="tourGo">▶ Play the tour</button>');
+        $("tourGo").onclick = runTour;
       }
     });
 
